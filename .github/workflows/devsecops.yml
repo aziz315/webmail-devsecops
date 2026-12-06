@@ -34,3 +34,24 @@ jobs:
         with:
           name: gitleaks-report
           path: gitleaks-report.json
+
+  sast:
+    name: SAST (Semgrep)
+    runs-on: [self-hosted, webmail]
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Semgrep
+        run: |
+          semgrep --version
+          semgrep scan --config security/semgrep/custom-rules.yml --config p/php --metrics=off --error --sarif --output semgrep.sarif webmail/
+
+      - name: Envoi vers GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
