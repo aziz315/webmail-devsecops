@@ -1,0 +1,17 @@
+title = "webmail-devsecops"
+
+[extend]
+useDefault = true            # règles officielles de Gitleaks
+
+# Règle maison : mot de passe / secret codé en dur dans une variable PHP
+[[rules]]
+id = "php-hardcoded-secret"
+description = "Secret codé en dur dans une variable PHP"
+regex = '''(?i)\$[a-z_]*(pass|pwd|secret|token|key)[a-z_]*\s*=\s*["']([^"']{8,})["']'''
+secretGroup = 2
+keywords = ["pass", "pwd", "secret", "token", "key"]
+tags = ["php", "password"]
+
+[allowlist]
+description = "Fichiers d'exemple sans vrais secrets"
+paths = ['''\.env\.example$''', '''^docs/''']

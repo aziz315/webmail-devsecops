@@ -1,0 +1,36 @@
+name: devsecops
+
+on:
+  push:
+    branches: ["main", "feature/**"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret scanning (Gitleaks)
+    runs-on: [self-hosted, webmail]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks
+        run: |
+          gitleaks version
+          gitleaks git . --config security/.gitleaks.toml --redact --report-format json --report-path gitleaks-report.json
+
+      - name: Rapport Gitleaks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
