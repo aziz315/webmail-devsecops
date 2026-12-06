@@ -12,7 +12,7 @@ jobs:
   runner-check:
     runs-on: [self-hosted, webmail]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Infos du runner
         run: |
           echo "Machine : $(hostname)"
