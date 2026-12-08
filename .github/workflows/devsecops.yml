@@ -17,11 +17,21 @@ concurrency:
 jobs:
   secrets:
     name: Secret scanning (Gitleaks)
-    runs-on: [self-hosted, webmail]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+
+      - name: Installation de Gitleaks (version figée + hash)
+        run: |
+          VER=8.30.1
+          curl -sSLO "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_linux_x64.tar.gz"
+          curl -sSLO "https://github.com/gitleaks/gitleaks/releases/download/v${VER}/gitleaks_${VER}_checksums.txt"
+          grep linux_x64 gitleaks_${VER}_checksums.txt | sha256sum -c -
+          tar xzf gitleaks_${VER}_linux_x64.tar.gz gitleaks
+          sudo install -m 755 gitleaks /usr/local/bin/gitleaks
+          rm -f gitleaks gitleaks_${VER}_*
 
       - name: Gitleaks
         run: |
@@ -37,12 +47,15 @@ jobs:
 
   sast:
     name: SAST (Semgrep)
-    runs-on: [self-hosted, webmail]
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       security-events: write
     steps:
       - uses: actions/checkout@v7
+
+      - name: Installation de Semgrep (version figée)
+        run: pipx install semgrep==1.188.0
 
       - name: Semgrep
         run: |
@@ -70,14 +83,22 @@ jobs:
       - name: Build de l'image
         run: docker build -t "$IMAGE" webmail/
 
+      - name: Trivy - base de vulnérabilités (cache 12 h)
+        run: |
+          if find "$HOME/.cache/trivy/db/metadata.json" -mmin -720 2>/dev/null | grep -q .; then
+            echo "Base Trivy récente (< 12 h) : pas de téléchargement"
+          else
+            trivy image --download-db-only --timeout 15m
+          fi
+
       - name: Trivy - rapport (SARIF)
-        run: trivy image --scanners vuln --timeout 15m --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy.sarif "$IMAGE"
+        run: trivy image --skip-db-update --scanners vuln --timeout 15m --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy.sarif "$IMAGE"
 
       - name: Trivy - analyse du Dockerfile (IaC)
         run: trivy config --severity HIGH,CRITICAL --exit-code 0 webmail/
 
       - name: Trivy - politique de blocage
-        run: trivy image --scanners vuln --timeout 15m --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+        run: trivy image --skip-db-update --scanners vuln --timeout 15m --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
 
       - name: Envoi vers GitHub Code Scanning
         if: always()
