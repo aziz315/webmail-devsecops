@@ -85,3 +85,31 @@ jobs:
         with:
           sarif_file: trivy.sarif
           category: trivy
+
+  deploy:
+    name: Déploiement (environnement de test)
+    needs: [secrets, sast, sca]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, webmail]
+    environment: test
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Copie vers le répertoire de déploiement
+        run: |
+          mkdir -p "$HOME/deploy"
+          rsync -a --delete webmail/ "$HOME/deploy/webmail/"
+
+      - name: Déploiement de l'image scannée
+        run: |
+          docker tag "webmail/roundcube:${GITHUB_SHA}" webmail/roundcube:1.7.7-hardened
+          docker compose --env-file "$HOME/secrets/webmail.env" -f "$HOME/deploy/webmail/docker-compose.yml" up -d --no-build --remove-orphans
+
+      - name: Attente de disponibilité
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            if [ "$code" = "200" ]; then echo "Webmail OK après $((i*5)) s"; exit 0; fi
+            sleep 5
+          done
+          echo "Webmail indisponible après 150 s"; exit 1
