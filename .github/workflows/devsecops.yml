@@ -55,3 +55,33 @@ jobs:
         with:
           sarif_file: semgrep.sarif
           category: semgrep
+
+  sca:
+    name: SCA + image (Trivy)
+    runs-on: [self-hosted, webmail]
+    permissions:
+      contents: read
+      security-events: write
+    env:
+      IMAGE: webmail/roundcube:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build de l'image
+        run: docker build -t "$IMAGE" webmail/
+
+      - name: Trivy - rapport (SARIF)
+        run: trivy image --scanners vuln --timeout 15m --severity HIGH,CRITICAL --ignore-unfixed --format sarif --output trivy.sarif "$IMAGE"
+
+      - name: Trivy - analyse du Dockerfile (IaC)
+        run: trivy config --severity HIGH,CRITICAL --exit-code 0 webmail/
+
+      - name: Trivy - politique de blocage
+        run: trivy image --scanners vuln --timeout 15m --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+
+      - name: Envoi vers GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
