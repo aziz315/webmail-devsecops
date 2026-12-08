@@ -125,6 +125,8 @@ jobs:
         run: |
           docker tag "webmail/roundcube:${GITHUB_SHA}" webmail/roundcube:1.7.7-hardened
           docker compose --env-file "$HOME/secrets/webmail.env" -f "$HOME/deploy/webmail/docker-compose.yml" up -d --no-build --remove-orphans
+          # Recréer les services sans état pour appliquer les fichiers de configuration montés
+          docker compose --env-file "$HOME/secrets/webmail.env" -f "$HOME/deploy/webmail/docker-compose.yml" up -d --no-build --no-deps --force-recreate roundcube nginx
 
       - name: Attente de disponibilité
         run: |
