@@ -36,7 +36,8 @@ services:
 
   roundcube:
     <<: *hardening
-    image: roundcube/roundcubemail:latest-fpm
+    build: .
+    image: webmail/roundcube:1.7.7-hardened
     depends_on:
       postgres: { condition: service_healthy }
       greenmail: { condition: service_started }
