@@ -1,0 +1,17 @@
+# Politique DAST - ZAP baseline. Format : id<TAB>action<TAB>justification
+10020	FAIL	X-Frame-Options en double (corrigé)
+10021	FAIL	X-Content-Type-Options manquant
+10010	FAIL	Cookie sans HttpOnly
+10037	FAIL	X-Powered-By divulgue la version de PHP (corrigé)
+10038	FAIL	Content-Security-Policy absente (corrigé)
+10054	FAIL	Cookie sans SameSite (corrigé)
+10063	FAIL	Permissions-Policy absente (corrigé)
+10055	WARN	CSP unsafe-eval/unsafe-inline : requis par Roundcube (testé : EvalError sans)
+90004	WARN	COEP : casserait des ressources de Roundcube, gain marginal
+10027	IGNORE	Commentaires dans les bibliothèques JS minifiées tierces
+10110	IGNORE	Fonctions JS 'dangereuses' dans le code tiers de Roundcube
+10096	IGNORE	Faux positif : paramètres anti-cache ?s=<timestamp>
+10049	IGNORE	Informatif : contenu non mis en cache
+10109	IGNORE	Informatif : application web moderne
+10111	IGNORE	Informatif : page d'authentification détectée
+10112	IGNORE	Informatif : gestion de session détectée

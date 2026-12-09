@@ -118,11 +118,13 @@ jobs:
 
       - name: Copie vers le répertoire de déploiement
         run: |
-          mkdir -p "$HOME/deploy"
+          mkdir -p "$HOME/deploy/webmail"
+          rsync -a --delete "$HOME/deploy/webmail/" "$HOME/deploy/webmail.previous/"   # sauvegarde pour le retour arrière
           rsync -a --delete webmail/ "$HOME/deploy/webmail/"
 
       - name: Déploiement de l'image scannée
         run: |
+          docker image inspect webmail/roundcube:1.7.7-hardened >/dev/null 2>&1 && docker tag webmail/roundcube:1.7.7-hardened webmail/roundcube:previous
           docker tag "webmail/roundcube:${GITHUB_SHA}" webmail/roundcube:1.7.7-hardened
           docker compose --env-file "$HOME/secrets/webmail.env" -f "$HOME/deploy/webmail/docker-compose.yml" up -d --no-build --remove-orphans
           # Recréer les services sans état pour appliquer les fichiers de configuration montés
@@ -136,3 +138,35 @@ jobs:
             sleep 5
           done
           echo "Webmail indisponible après 150 s"; exit 1
+
+  dast:
+    name: DAST (OWASP ZAP)
+    needs: [deploy]
+    runs-on: [self-hosted, webmail]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: ZAP baseline (scan passif + politique security/zap/rules.tsv)
+        run: |
+          mkdir -p zap-out
+          docker run --rm --network observability \
+            -v "$PWD/zap-out:/zap/wrk:rw" \
+            -v "$PWD/security/zap:/zap/wrk/config:ro" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://nginx/ -m 2 -c config/rules.tsv -I \
+            -r zap-report.html -J zap-report.json
+
+      - name: Rapport ZAP
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-report
+          path: zap-out/
+
+      - name: Retour arrière automatique
+        if: failure()
+        run: |
+          echo "::error::DAST en échec : retour à la version précédente"
+          rsync -a --delete "$HOME/deploy/webmail.previous/" "$HOME/deploy/webmail/"
+          docker tag webmail/roundcube:previous webmail/roundcube:1.7.7-hardened
+          docker compose --env-file "$HOME/secrets/webmail.env" -f "$HOME/deploy/webmail/docker-compose.yml" up -d --no-build --no-deps --force-recreate roundcube nginx
