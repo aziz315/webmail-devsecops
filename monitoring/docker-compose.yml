@@ -103,13 +103,17 @@ services:
     image: prom/pushgateway:latest
     ports: ["127.0.0.1:9091:9091"]   # accessible uniquement depuis la VM (le runner)
     mem_limit: 64m
-
+    command: 
+      - --persistence.file=/pushgateway/metrics.store 
+      - --persistence.interval=1m   
+    volumes: 
+      - pushgateway-data:/pushgateway 
 volumes:
   alertmanager-data:
   loki-data:
   prometheus-data:
   grafana-data:
-
+  pushgateway-data: 
 networks:
   observability:
     external: true
