@@ -40,3 +40,8 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: blackbox:9115
+
+  - job_name: pushgateway     # résultats des pipelines de sécurité
+    honor_labels: true        # garder les labels poussés par la pipeline (job, scanner…)
+    static_configs:
+      - targets: ["pushgateway:9091"]

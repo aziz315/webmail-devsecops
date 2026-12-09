@@ -170,3 +170,27 @@ jobs:
           rsync -a --delete "$HOME/deploy/webmail.previous/" "$HOME/deploy/webmail/"
           docker tag webmail/roundcube:previous webmail/roundcube:1.7.7-hardened
           docker compose --env-file "$HOME/secrets/webmail.env" -f "$HOME/deploy/webmail/docker-compose.yml" up -d --no-build --no-deps --force-recreate roundcube nginx
+
+  deploy-monitoring:
+    name: Déploiement du monitoring
+    needs: [secrets, sast, sca]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, webmail]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validation de la configuration (avant déploiement)
+        run: |
+          docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" --entrypoint promtool prom/prometheus:latest check config /p/prometheus.yml
+          docker run --rm -v "$PWD/monitoring/prometheus:/p:ro" --entrypoint promtool prom/prometheus:latest check rules /p/rules/alerts.yml
+          docker run --rm -v "$PWD/monitoring/alertmanager:/a:ro" --entrypoint amtool prom/alertmanager:latest check-config /a/alertmanager.yml
+
+      - name: Déploiement
+        run: |
+          mkdir -p "$HOME/deploy/monitoring"
+          rsync -a --delete monitoring/ "$HOME/deploy/monitoring/"
+          docker compose -f "$HOME/deploy/monitoring/docker-compose.yml" up -d --remove-orphans
+          # Prise en compte des fichiers de configuration modifiés
+          curl -sf -X POST http://localhost:9090/-/reload
+          curl -sf -X POST http://localhost:9093/-/reload
+          docker compose -f "$HOME/deploy/monitoring/docker-compose.yml" restart loki alloy blackbox
