@@ -56,6 +56,20 @@ services:
     depends_on: [prometheus]
     mem_limit: 768m
 
+  nginx-exporter:
+    <<: *defaults
+    image: nginx/nginx-prometheus-exporter:latest
+    command: ["--nginx.scrape-uri=http://nginx/nginx_status"]
+    mem_limit: 32m
+
+  blackbox:
+    <<: *defaults
+    image: prom/blackbox-exporter:latest
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
+    mem_limit: 32m
+
 volumes:
   prometheus-data:
   grafana-data:
