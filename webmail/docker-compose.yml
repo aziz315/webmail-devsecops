@@ -57,7 +57,8 @@ services:
       - www:/var/www/html
       - ./config/custom.php:/var/roundcube/config/custom.php:ro
       - ./extras/status.php:/var/www/html/public_html/status.php:ro
-    mem_limit: 384m
+      - ./php/fpm-pool.conf:/usr/local/etc/php-fpm.d/zz-tuning.conf:ro
+    mem_limit: 768m
 
   nginx:
     <<: *hardening
