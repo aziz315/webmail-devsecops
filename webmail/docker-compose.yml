@@ -30,8 +30,8 @@ services:
         -Dgreenmail.setup.test.imap
         -Dgreenmail.startup.timeout=30000
         -Dgreenmail.hostname=0.0.0.0
-        -Dgreenmail.users=alice:alice123@webmail.test,bob:bob123@webmail.test
-    networks: [webmail]
+        -Dgreenmail.users=alice:alice123@webmail.test,bob:bob123@webmail.test,ops:ops123@webmail.test
+    networks: [webmail, observability]   # Alertmanager y envoie les alertes (SMTP)
     mem_limit: 256m
 
   roundcube:

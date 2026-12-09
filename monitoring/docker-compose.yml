@@ -56,7 +56,40 @@ services:
     depends_on: [prometheus]
     mem_limit: 768m
 
+  nginx-exporter:
+    <<: *defaults
+    image: nginx/nginx-prometheus-exporter:latest
+    command: ["--nginx.scrape-uri=http://nginx/nginx_status"]
+    mem_limit: 32m
+
+  blackbox:
+    <<: *defaults
+    image: prom/blackbox-exporter:latest
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./blackbox:/etc/blackbox:ro
+    mem_limit: 32m
+  loki:
+    <<: *defaults
+    image: grafana/loki:latest
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./loki:/etc/loki:ro
+      - loki-data:/loki
+    mem_limit: 512m
+
+  alloy:
+    <<: *defaults
+    image: grafana/alloy:latest
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./alloy:/etc/alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+    mem_limit: 256m
+
 volumes:
+  loki-data:
   prometheus-data:
   grafana-data:
 
