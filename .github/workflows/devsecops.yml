@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: ["main"]
   workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 1"   # lundi 02:00 UTC : rebuild sans cache (nouvelles CVE)
 
 permissions:
   contents: read
@@ -88,7 +90,13 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Build de l'image
-        run: docker build -t "$IMAGE" webmail/
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] || [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "Rebuild complet (--pull --no-cache)"
+            docker build --pull --no-cache -t "$IMAGE" webmail/
+          else
+            docker build -t "$IMAGE" webmail/
+          fi
 
       - name: Trivy - base de vulnérabilités (cache 12 h)
         run: |
