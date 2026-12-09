@@ -161,6 +161,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: ZAP baseline (scan passif + politique security/zap/rules.tsv)
+        id: zap
         run: |
           mkdir -p zap-out
           docker run --rm --network observability \
@@ -176,6 +177,12 @@ jobs:
         with:
           name: zap-report
           path: zap-out/
+
+      - name: Métriques DAST (Pushgateway)
+        if: always()
+        env:
+          PUSHGATEWAY_URL: http://localhost:9091
+        run: python3 security/dast_metrics.py zap-out/zap-report.json "${{ steps.zap.outcome }}"
 
       - name: Retour arrière automatique
         if: failure()

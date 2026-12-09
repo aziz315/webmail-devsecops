@@ -3,3 +3,5 @@
 !.env.example
 reports/
 *.log
+__pycache__/
+*.pyc
