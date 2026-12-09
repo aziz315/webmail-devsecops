@@ -1,0 +1,27 @@
+global:
+  smtp_smarthost: 'greenmail:3025'
+  smtp_from: 'alertmanager@webmail.test'
+  smtp_require_tls: false          # GreenMail = serveur SMTP de test, réseau Docker interne
+
+route:
+  receiver: ops-email
+  group_by: [alertname, severity]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: ['severity="critical"']
+      receiver: ops-email
+      group_wait: 10s              # critique : notification quasi immédiate
+      repeat_interval: 1h
+
+receivers:
+  - name: ops-email
+    email_configs:
+      - to: 'ops@webmail.test'
+        send_resolved: true        # un e-mail aussi quand l'incident est résolu
+
+inhibit_rules:
+  # Si le Webmail est tombé, inutile d'alerter aussi sur son temps de réponse
+  - source_matchers: ['alertname="WebmailIndisponible"']
+    target_matchers: ['alertname="TempsDeReponseEleve"']

@@ -1,0 +1,11 @@
+groups:
+  - name: securite
+    rules:
+      - alert: ForceBruteWebmail
+        expr: sum(count_over_time({container="webmail-roundcube-1"} |= "Login failed" [5m])) > 5
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Possible attaque par force brute sur le Webmail"
+          description: "Plus de 5 connexions échouées en 5 minutes (valeur : {{ $value }})."

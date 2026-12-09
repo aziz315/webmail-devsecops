@@ -1,0 +1,75 @@
+groups:
+  - name: webmail-disponibilite
+    rules:
+      - alert: WebmailIndisponible
+        expr: probe_success{instance="http://nginx/"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Webmail indisponible"
+          description: "La sonde Blackbox n'obtient plus de réponse 200 de {{ $labels.instance }} depuis 1 minute."
+
+      - alert: TempsDeReponseEleve
+        expr: probe_duration_seconds{instance="http://nginx/"} > 1
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Temps de réponse élevé"
+          description: "La page d'accueil répond en {{ $value | humanizeDuration }} (seuil : 1 s)."
+
+      - alert: ConteneurWebmailManquant
+        expr: count(container_last_seen{name=~"webmail-.*"}) < 4
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Conteneur Webmail arrêté"
+          description: "Seulement {{ $value }} conteneur(s) Webmail sur 4 sont en fonctionnement."
+
+  - name: infrastructure
+    rules:
+      - alert: CPUEleve
+        expr: 100 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100 > 85
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "CPU de la VM élevé"
+          description: "CPU à {{ $value | printf \"%.0f\" }} % depuis 5 minutes."
+
+      - alert: MemoireElevee
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * 100 > 90
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "Mémoire de la VM élevée"
+          description: "Mémoire utilisée à {{ $value | printf \"%.0f\" }} %."
+
+      - alert: DisqueBientotPlein
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 > 85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Disque presque plein"
+          description: "Disque / utilisé à {{ $value | printf \"%.0f\" }} %."
+
+      - alert: CibleSupervisionDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Cible de supervision injoignable"
+          description: "{{ $labels.job }} ({{ $labels.instance }}) ne répond plus à Prometheus."
+
+  - name: anomalies
+    rules:
+      - alert: TraficAnormal
+        expr: |
+          abs(
+            sum(rate(nginx_http_requests_total[5m]))
+            - avg_over_time(sum(rate(nginx_http_requests_total[5m]))[1h:1m])
+          ) / stddev_over_time(sum(rate(nginx_http_requests_total[5m]))[1h:1m]) > 3
+          and sum(rate(nginx_http_requests_total[5m])) > 1
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "Trafic anormal détecté"
+          description: "Le trafic s'écarte de plus de 3 écarts-types de sa moyenne sur 1 h (z-score)."
