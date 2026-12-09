@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: webmail-devsecops
+    folder: Webmail DevSecOps
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false        # les dashboards se modifient dans Git, pas dans l'interface
+    options:
+      path: /etc/grafana/provisioning/dashboards
