@@ -69,6 +69,13 @@ jobs:
           sarif_file: semgrep.sarif
           category: semgrep
 
+      - name: Rapport semgrep (pour le security gate)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: semgrep-report
+          path: semgrep.sarif
+
   sca:
     name: SCA + image (Trivy)
     runs-on: [self-hosted, webmail]
@@ -107,9 +114,16 @@ jobs:
           sarif_file: trivy.sarif
           category: trivy
 
+      - name: Rapport trivy (pour le security gate)
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report
+          path: trivy.sarif
+
   deploy:
     name: Déploiement (environnement de test)
-    needs: [secrets, sast, sca]
+    needs: [secrets, sast, sca, security-gate]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, webmail]
     environment: test
@@ -173,7 +187,7 @@ jobs:
 
   deploy-monitoring:
     name: Déploiement du monitoring
-    needs: [secrets, sast, sca]
+    needs: [secrets, sast, sca, security-gate]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, webmail]
     steps:
@@ -194,3 +208,25 @@ jobs:
           curl -sf -X POST http://localhost:9090/-/reload
           curl -sf -X POST http://localhost:9093/-/reload
           docker compose -f "$HOME/deploy/monitoring/docker-compose.yml" restart loki alloy blackbox
+
+  security-gate:
+    name: Security gate (politique centralisée)
+    needs: [secrets, sast, sca]
+    if: always()                       # s'exécute même si un scanner a échoué, pour tout consigner
+    runs-on: [self-hosted, webmail]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Récupération des rapports
+        uses: actions/download-artifact@v8
+        with:
+          path: reports
+          merge-multiple: true
+
+      - name: Décision (security/policy.yml)
+        env:
+          # métriques publiées uniquement pour main (l'état de la version déployée)
+          PUSHGATEWAY_URL: ${{ github.ref == 'refs/heads/main' && 'http://localhost:9091' || '' }}
+        run: |
+          ls -la reports
+          python3 security/gate.py --reports reports
