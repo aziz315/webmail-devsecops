@@ -1,0 +1,12 @@
+# Politique de blocage centralisée : un seul endroit pour décider ce qui bloque un déploiement.
+# block_on : niveaux de gravité bloquants ; max : nombre toléré (0 = tolérance zéro)
+scanners:
+  gitleaks:
+    block_on: [HIGH]              # tout secret détecté est considéré HIGH
+    max: 0
+  semgrep:
+    block_on: [CRITICAL, HIGH]    # résultats SARIF de niveau "error"
+    max: 0
+  trivy:
+    block_on: [CRITICAL]          # CRITICAL avec correctif disponible
+    max: 0
