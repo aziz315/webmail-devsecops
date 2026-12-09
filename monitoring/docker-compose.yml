@@ -88,7 +88,18 @@ services:
     depends_on: [loki]
     mem_limit: 256m
 
+  alertmanager:
+    <<: *defaults
+    image: prom/alertmanager:latest
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--web.external-url=http://192.168.153.128:9093"]
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - alertmanager-data:/alertmanager
+    ports: ["9093:9093"]
+    mem_limit: 64m
+
 volumes:
+  alertmanager-data:
   loki-data:
   prometheus-data:
   grafana-data:
