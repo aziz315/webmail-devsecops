@@ -98,6 +98,12 @@ services:
     ports: ["9093:9093"]
     mem_limit: 64m
 
+  pushgateway:
+    <<: *defaults
+    image: prom/pushgateway:latest
+    ports: ["127.0.0.1:9091:9091"]   # accessible uniquement depuis la VM (le runner)
+    mem_limit: 64m
+
 volumes:
   alertmanager-data:
   loki-data:
