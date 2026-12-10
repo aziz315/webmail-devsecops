@@ -38,7 +38,7 @@ jobs:
       - name: Gitleaks
         run: |
           gitleaks version
-          gitleaks git . --config security/.gitleaks.toml --redact --report-format json --report-path gitleaks-report.json
+          gitleaks git . --log-opts="--full-history HEAD" --config security/.gitleaks.toml --redact --report-format json --report-path gitleaks-report.json
 
       - name: Rapport Gitleaks
         if: always()
